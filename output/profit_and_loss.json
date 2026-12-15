@@ -3,8 +3,8 @@
   "reporting_currency": "GBP",
   "period": "FY2024",
   "india_acquisition_date": "2024-07-01",
-  "india_h2_local_inr": "832000000.00",
-  "india_h2_translated_gbp": null,
-  "india_attributable_to_group_80pct_gbp": null,
-  "india_attributable_to_nci_20pct_gbp": null
+  "india_h2_local_inr": "42000000.00",
+  "india_h2_translated_gbp": "389640.03",
+  "india_attributable_to_group_80pct_gbp": "311712.02",
+  "india_attributable_to_nci_20pct_gbp": "77928.01"
 }

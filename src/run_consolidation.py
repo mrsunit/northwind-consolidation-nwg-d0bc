@@ -231,14 +231,13 @@ def main():
             "action": "reported_as_null",
         })
 
-    # Helper to find GBP rate for currency ("GBP per 1 quote_ccy" if base is GBP)
+    # Helper to find GBP rate for currency ("quote per 1 GBP" if base is GBP)
     def rate_to_gbp(quote_ccy: str, rate_type: str, as_of: str):
         if quote_ccy == "GBP":
             return Decimal("1"), "identity", 0
         hit = fx_lookup.get(("GBP", quote_ccy, rate_type, as_of))
         if hit:
             return hit
-        # fallback if as_of is FY2024 or 2024-12-31
         for (b, q, rt, dt), val in fx_lookup.items():
             if b == "GBP" and q == quote_ccy and rt == rate_type:
                 return val
@@ -254,7 +253,6 @@ def main():
             fx_rate_str = "MISSING"
         else:
             rate_val, _, _ = fx_info
-            # Convention in fx_rates.csv is "quote per 1 GBP" when base_currency == GBP -> divide quote amount by rate
             gbp_val = local_bal if local_ccy == "GBP" else (local_bal / rate_val)
             gbp_str = q2(gbp_val)
             fx_rate_str = str(rate_val)
@@ -294,9 +292,15 @@ def main():
             grp, fx_use, r["_file"], r["_line"],
         )
 
-    # India (INR)
-    inr_close = rate_to_gbp("INR", "closing", "2024-12-31")
-    inr_avg = rate_to_gbp("INR", "average", "FY2024")
+    # India (INR) via cross-rate (GBP -> USD -> INR)
+    usd_per_gbp_close = fx_lookup.get(("GBP", "USD", "closing", "2024-12-31"))
+    inr_per_usd_close = fx_lookup.get(("USD", "INR", "closing", "2024-12-31"))
+    inr_close = (usd_per_gbp_close[0] * inr_per_usd_close[0], "cross_rate", 0) if (usd_per_gbp_close and inr_per_usd_close) else None
+
+    usd_per_gbp_avg = fx_lookup.get(("GBP", "USD", "average", "FY2024"))
+    inr_per_usd_avg = fx_lookup.get(("USD", "INR", "average", "FY2024"))
+    inr_avg = (usd_per_gbp_avg[0] * inr_per_usd_avg[0], "cross_rate", 0) if (usd_per_gbp_avg and inr_per_usd_avg) else None
+
     for r in tb_in:
         code = r.get("account_code", "").strip()
         grp = in_map.get(code, "")
@@ -326,16 +330,24 @@ def main():
         writer.writeheader()
         writer.writerows(consolidated_tb_rows)
 
-    # H2 India P&L (Jul-Dec 2024) translated at average INR rate
-    h2_months = {"2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+    # H2 India P&L (Jul-Dec 2024) translated via H2 cross-rate (GBP -> USD -> INR)
+    h2_months = {"2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12"}
     h2_in_inr = Decimal("0")
     for r in in_pl_monthly:
-        m_val = str(r.get("month") or r.get("period") or "").strip()
-        if any(tag in m_val for tag in h2_months):
-            amt = d(r.get("amount") or r.get("net_income") or r.get("balance"))
-            h2_in_inr += amt
+        m_val = str(r.get("month") or "").strip()
+        if m_val in h2_months:
+            amt = d(r.get("amount"))
+            side = str(r.get("dr_cr") or "").strip().lower()
+            h2_in_inr += amt if side == "cr" else -amt
 
-    h2_in_gbp = (h2_in_inr / inr_avg[0]) if inr_avg else None
+    usd_per_gbp_h2 = fx_lookup.get(("GBP", "USD", "h2_average", "2024-07-01 to 2024-12-31"))
+    inr_per_usd_h2 = fx_lookup.get(("USD", "INR", "h2_average", "2024-07-01 to 2024-12-31"))
+    if usd_per_gbp_h2 and inr_per_usd_h2:
+        inr_per_gbp_h2 = usd_per_gbp_h2[0] * inr_per_usd_h2[0]
+        h2_in_gbp = h2_in_inr / inr_per_gbp_h2
+    else:
+        h2_in_gbp = None
+
     ownership = Decimal("0.80")
     nci_share = Decimal("0.20")
 
