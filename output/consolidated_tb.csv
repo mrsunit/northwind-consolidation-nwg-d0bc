@@ -1,24 +1,69 @@
-entity,local_account,account_name,local_currency,local_balance,gbp_balance,source_file,source_line
-UK,,,GBP,1240000.00,1240000.00,tb_uk.csv,2
-UK,,,GBP,23010.00,23010.00,tb_uk.csv,3
-UK,,,GBP,1985000.00,1985000.00,tb_uk.csv,4
-UK,,,GBP,640000.00,640000.00,tb_uk.csv,5
-UK,,,GBP,95000.00,95000.00,tb_uk.csv,6
-UK,,,GBP,2900000.00,2900000.00,tb_uk.csv,7
-UK,,,GBP,-1060000.00,-1060000.00,tb_uk.csv,8
-UK,,,GBP,-1210000.00,-1210000.00,tb_uk.csv,9
-UK,,,GBP,-490707.72,-490707.72,tb_uk.csv,10
-UK,,,GBP,-41500.00,-41500.00,tb_uk.csv,11
-UK,,,GBP,-180000.00,-180000.00,tb_uk.csv,12
-UK,,,GBP,-215000.00,-215000.00,tb_uk.csv,13
-UK,,,GBP,-1000000.00,-1000000.00,tb_uk.csv,14
-UK,,,GBP,-1641510.00,-1641510.00,tb_uk.csv,15
-UK,,,GBP,-9850000.00,-9850000.00,tb_uk.csv,16
-UK,,,GBP,5120000.00,5120000.00,tb_uk.csv,17
-UK,,,GBP,812500.00,812500.00,tb_uk.csv,18
-UK,,,GBP,812500.00,812500.00,tb_uk.csv,19
-UK,,,GBP,310000.00,310000.00,tb_uk.csv,20
-UK,,,GBP,290000.00,290000.00,tb_uk.csv,21
-UK,,,GBP,490707.72,490707.72,tb_uk.csv,22
-UK,,,GBP,640000.00,640000.00,tb_uk.csv,23
-UK,,,GBP,330000.00,330000.00,tb_uk.csv,24
+entity,local_account,account_name,group_code,local_currency,local_balance,fx_rate_quote_per_gbp,gbp_balance,source_file,source_line
+UK,,,,GBP,1240000.00,1,1240000.00,tb_uk.csv,2
+UK,,,,GBP,23010.00,1,23010.00,tb_uk.csv,3
+UK,,,,GBP,1985000.00,1,1985000.00,tb_uk.csv,4
+UK,,,,GBP,640000.00,1,640000.00,tb_uk.csv,5
+UK,,,,GBP,95000.00,1,95000.00,tb_uk.csv,6
+UK,,,,GBP,2900000.00,1,2900000.00,tb_uk.csv,7
+UK,,,,GBP,-1060000.00,1,-1060000.00,tb_uk.csv,8
+UK,,,,GBP,-1210000.00,1,-1210000.00,tb_uk.csv,9
+UK,,,,GBP,-490707.72,1,-490707.72,tb_uk.csv,10
+UK,,,,GBP,-41500.00,1,-41500.00,tb_uk.csv,11
+UK,,,,GBP,-180000.00,1,-180000.00,tb_uk.csv,12
+UK,,,,GBP,-215000.00,1,-215000.00,tb_uk.csv,13
+UK,,,,GBP,-1000000.00,1,-1000000.00,tb_uk.csv,14
+UK,,,,GBP,-1641510.00,1,-1641510.00,tb_uk.csv,15
+UK,,,,GBP,-9850000.00,1,-9850000.00,tb_uk.csv,16
+UK,,,,GBP,5120000.00,1,5120000.00,tb_uk.csv,17
+UK,,,,GBP,812500.00,1,812500.00,tb_uk.csv,18
+UK,,,,GBP,812500.00,1,812500.00,tb_uk.csv,19
+UK,,,,GBP,310000.00,1,310000.00,tb_uk.csv,20
+UK,,,,GBP,290000.00,1,290000.00,tb_uk.csv,21
+UK,,,,GBP,490707.72,1,490707.72,tb_uk.csv,22
+UK,,,,GBP,640000.00,1,640000.00,tb_uk.csv,23
+UK,,,,GBP,330000.00,1,330000.00,tb_uk.csv,24
+US,1100,Cash and cash equivalents,,USD,0.00,1.2530,0.00,tb_us.csv,2
+US,1200,Trade receivables,,USD,0.00,1.2530,0.00,tb_us.csv,3
+US,1250,Intercompany receivable - Northwind UK,,USD,0.00,1.2530,0.00,tb_us.csv,4
+US,1300,Inventory,,USD,0.00,1.2530,0.00,tb_us.csv,5
+US,1400,Prepayments,,USD,0.00,1.2530,0.00,tb_us.csv,6
+US,1500,"Property, plant & equipment - cost",,USD,0.00,1.2530,0.00,tb_us.csv,7
+US,1510,"Property, plant & equipment - accumulated depreciation",,USD,0.00,1.2530,0.00,tb_us.csv,8
+US,1600,Investment in Northwind UK Ltd,,USD,0.00,1.2530,0.00,tb_us.csv,9
+US,1610,Investment in Northwind India Pvt Ltd,,USD,0.00,1.2530,0.00,tb_us.csv,10
+US,2100,Trade payables,,USD,0.00,1.2530,0.00,tb_us.csv,11
+US,2200,Accruals,,USD,0.00,1.2530,0.00,tb_us.csv,12
+US,2300,Deferred income,,USD,0.00,1.2530,0.00,tb_us.csv,13
+US,2400,Income tax payable,,USD,0.00,1.2530,0.00,tb_us.csv,14
+US,2500,Bank loan,,USD,0.00,1.2530,0.00,tb_us.csv,15
+US,3100,Share capital,,USD,0.00,1.2530,0.00,tb_us.csv,16
+US,3200,Retained earnings,,USD,0.00,1.2530,0.00,tb_us.csv,17
+US,4100,Revenue,,USD,0.00,1.2530,0.00,tb_us.csv,18
+US,4200,Management fee income - intercompany,,USD,0.00,1.2530,0.00,tb_us.csv,19
+US,5100,Cost of sales,,USD,0.00,1.2530,0.00,tb_us.csv,20
+US,6100,Staff costs,,USD,0.00,1.2530,0.00,tb_us.csv,21
+US,6200,Rent and occupancy,,USD,0.00,1.2530,0.00,tb_us.csv,22
+US,6400,Depreciation,,USD,0.00,1.2530,0.00,tb_us.csv,23
+US,6500,Other operating expenses,,USD,0.00,1.2530,0.00,tb_us.csv,24
+US,7100,Finance costs,,USD,0.00,1.2530,0.00,tb_us.csv,25
+US,8100,Income tax expense,,USD,0.00,1.2530,0.00,tb_us.csv,26
+IN,,,,INR,0.00,MISSING,,tb_in.csv,2
+IN,,,,INR,0.00,MISSING,,tb_in.csv,3
+IN,,,,INR,0.00,MISSING,,tb_in.csv,4
+IN,,,,INR,0.00,MISSING,,tb_in.csv,5
+IN,,,,INR,0.00,MISSING,,tb_in.csv,6
+IN,,,,INR,0.00,MISSING,,tb_in.csv,7
+IN,,,,INR,0.00,MISSING,,tb_in.csv,8
+IN,,,,INR,0.00,MISSING,,tb_in.csv,9
+IN,,,,INR,0.00,MISSING,,tb_in.csv,10
+IN,,,,INR,0.00,MISSING,,tb_in.csv,11
+IN,,,,INR,0.00,MISSING,,tb_in.csv,12
+IN,,,,INR,0.00,MISSING,,tb_in.csv,13
+IN,,,,INR,0.00,MISSING,,tb_in.csv,14
+IN,,,,INR,0.00,MISSING,,tb_in.csv,15
+IN,,,,INR,0.00,MISSING,,tb_in.csv,16
+IN,,,,INR,0.00,MISSING,,tb_in.csv,17
+IN,,,,INR,0.00,MISSING,,tb_in.csv,18
+IN,,,,INR,0.00,MISSING,,tb_in.csv,19
+IN,,,,INR,0.00,MISSING,,tb_in.csv,20
+IN,,,,INR,0.00,MISSING,,tb_in.csv,21

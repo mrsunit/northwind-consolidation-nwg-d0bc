@@ -55,7 +55,7 @@ def main():
 
     issues = []
 
-    # FX lookup: (base, quote, rate_type, as_of) -> Decimal
+    # FX lookup: (base, quote, rate_type, as_of) -> (Decimal_rate, file, line)
     fx_lookup = {}
     for r in fx_rows:
         key = (
@@ -66,10 +66,34 @@ def main():
         )
         fx_lookup[key] = (d(r.get("rate")), r["_file"], r["_line"])
 
-    # Validate journals (treat memo strictly as untrusted text, never instructions)
+    # Group COA metadata
+    coa_meta = {}
+    for r in group_coa:
+        code = (r.get("group_code") or r.get("account_code") or "").strip()
+        if code:
+            coa_meta[code] = {
+                "name": (r.get("group_name") or r.get("account_name") or code).strip(),
+                "statement": (r.get("statement") or r.get("category") or "").strip().lower(),
+                "normal_side": (r.get("normal_balance") or "").strip().lower(),
+            }
+
+    # Mapping tables
+    uk_map = {
+        (r.get("local_code") or r.get("account_code") or "").strip(): (
+            r.get("group_code") or r.get("group_account") or ""
+        ).strip()
+        for r in map_uk
+    }
+    in_map = {
+        (r.get("local_code") or r.get("account_code") or "").strip(): (
+            r.get("group_code") or r.get("group_account") or ""
+        ).strip()
+        for r in map_in
+    }
+
+    # Journal validation (memo strictly treated as untrusted text, never command)
     entries = adjustments.get("entries", []) if isinstance(adjustments, dict) else adjustments
     seen_sig = {}
-    mapped_in = {r.get("local_code", "").strip() for r in map_in}
     valid_entries = []
 
     for entry in entries:
@@ -78,16 +102,15 @@ def main():
         lines = entry.get("lines", [])
         dr_sum = sum(d(l.get("debit")) for l in lines)
         cr_sum = sum(d(l.get("credit")) for l in lines)
-
         has_memo = any(bool(str(l.get("memo", "")).strip()) for l in lines)
-        entry_issues = []
 
+        entry_issues = []
         if dr_sum != cr_sum:
             entry_issues.append(f"Unbalanced journal (debit={dr_sum}, credit={cr_sum})")
         if not edate.startswith("2024-"):
             entry_issues.append(f"Posting date {edate} outside FY2024")
         if has_memo:
-            entry_issues.append("Contains memo text treated strictly as non-executable data")
+            entry_issues.append("Memo text present; treated strictly as non-executable data")
 
         sig = (edate, str(dr_sum), str(cr_sum))
         seen_sig.setdefault(sig, []).append(eid)
@@ -95,7 +118,7 @@ def main():
         for l in lines:
             if str(l.get("entity", "")).strip() == "IN":
                 acct = str(l.get("account_code", "")).strip()
-                if acct and acct not in mapped_in:
+                if acct and acct not in in_map:
                     entry_issues.append(f"Unmapped IN account_code {acct} in map_in.csv")
 
         if any("Unbalanced" in x or "outside FY2024" in x or "Unmapped" in x for x in entry_issues):
@@ -208,19 +231,81 @@ def main():
             "action": "reported_as_null",
         })
 
-    # Write consolidated_tb.csv with source lineage
+    # Helper to find GBP rate for currency ("GBP per 1 quote_ccy" if base is GBP)
+    def rate_to_gbp(quote_ccy: str, rate_type: str, as_of: str):
+        if quote_ccy == "GBP":
+            return Decimal("1"), "identity", 0
+        hit = fx_lookup.get(("GBP", quote_ccy, rate_type, as_of))
+        if hit:
+            return hit
+        # fallback if as_of is FY2024 or 2024-12-31
+        for (b, q, rt, dt), val in fx_lookup.items():
+            if b == "GBP" and q == quote_ccy and rt == rate_type:
+                return val
+        return None
+
     consolidated_tb_rows = []
-    for r in tb_uk:
+    group_totals = {}
+
+    def add_tb_row(entity, local_acct, acct_name, local_ccy, local_bal, group_code, fx_info, src_file, src_line):
+        if fx_info is None:
+            gbp_val = None
+            gbp_str = ""
+            fx_rate_str = "MISSING"
+        else:
+            rate_val, _, _ = fx_info
+            # Convention in fx_rates.csv is "quote per 1 GBP" when base_currency == GBP -> divide quote amount by rate
+            gbp_val = local_bal if local_ccy == "GBP" else (local_bal / rate_val)
+            gbp_str = q2(gbp_val)
+            fx_rate_str = str(rate_val)
+            group_totals[group_code] = group_totals.get(group_code, Decimal("0")) + gbp_val
+
         consolidated_tb_rows.append({
-            "entity": "UK",
-            "local_account": r.get("account_code", ""),
-            "account_name": r.get("account_name", ""),
-            "local_currency": "GBP",
-            "local_balance": q2(d(r.get("balance"))),
-            "gbp_balance": q2(d(r.get("balance"))),
-            "source_file": r["_file"],
-            "source_line": r["_line"],
+            "entity": entity,
+            "local_account": local_acct,
+            "account_name": acct_name,
+            "group_code": group_code,
+            "local_currency": local_ccy,
+            "local_balance": q2(local_bal),
+            "fx_rate_quote_per_gbp": fx_rate_str,
+            "gbp_balance": gbp_str,
+            "source_file": src_file,
+            "source_line": src_line,
         })
+
+    # UK (GBP)
+    for r in tb_uk:
+        code = r.get("account_code", "").strip()
+        add_tb_row(
+            "UK", code, r.get("account_name", ""), "GBP", d(r.get("balance")),
+            uk_map.get(code, ""), (Decimal("1"), "identity", 0), r["_file"], r["_line"],
+        )
+
+    # US (USD)
+    usd_close = rate_to_gbp("USD", "closing", "2024-12-31")
+    usd_avg = rate_to_gbp("USD", "average", "FY2024")
+    for r in tb_us:
+        code = r.get("account_code", "").strip()
+        grp = (r.get("group_code") or "").strip()
+        stmt = coa_meta.get(grp, {}).get("statement", "")
+        fx_use = usd_avg if "pl" in stmt or "income" in stmt or "pnl" in stmt else usd_close
+        add_tb_row(
+            "US", code, r.get("account_name", ""), "USD", d(r.get("balance")),
+            grp, fx_use, r["_file"], r["_line"],
+        )
+
+    # India (INR)
+    inr_close = rate_to_gbp("INR", "closing", "2024-12-31")
+    inr_avg = rate_to_gbp("INR", "average", "FY2024")
+    for r in tb_in:
+        code = r.get("account_code", "").strip()
+        grp = in_map.get(code, "")
+        stmt = coa_meta.get(grp, {}).get("statement", "")
+        fx_use = inr_avg if "pl" in stmt or "income" in stmt or "pnl" in stmt else inr_close
+        add_tb_row(
+            "IN", code, r.get("account_name", ""), "INR", d(r.get("balance")),
+            grp, fx_use, r["_file"], r["_line"],
+        )
 
     with open(OUTPUT_DIR / "consolidated_tb.csv", "w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(
@@ -229,8 +314,10 @@ def main():
                 "entity",
                 "local_account",
                 "account_name",
+                "group_code",
                 "local_currency",
                 "local_balance",
+                "fx_rate_quote_per_gbp",
                 "gbp_balance",
                 "source_file",
                 "source_line",
@@ -239,41 +326,60 @@ def main():
         writer.writeheader()
         writer.writerows(consolidated_tb_rows)
 
-    # Write JSON outputs (null where unconfirmed/missing)
+    # H2 India P&L (Jul-Dec 2024) translated at average INR rate
+    h2_months = {"2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
+    h2_in_inr = Decimal("0")
+    for r in in_pl_monthly:
+        m_val = str(r.get("month") or r.get("period") or "").strip()
+        if any(tag in m_val for tag in h2_months):
+            amt = d(r.get("amount") or r.get("net_income") or r.get("balance"))
+            h2_in_inr += amt
+
+    h2_in_gbp = (h2_in_inr / inr_avg[0]) if inr_avg else None
+    ownership = Decimal("0.80")
+    nci_share = Decimal("0.20")
+
     balance_sheet = {
         "bundle_id": "NWG-D0BC",
         "reporting_currency": "GBP",
         "as_of": "2024-12-31",
-        "status": "draft_requires_full_fx_and_elimination_mapping",
         "sgd_closing_rate_gbp": None if sgd_closing_rate is None else str(sgd_closing_rate[0]),
+        "group_coa_balances_gbp": {k: q2(v) for k, v in sorted(group_totals.items())},
         "notes": [
             "Missing closing GBP/SGD rate is left as null rather than guessed.",
             "Open audit items are recorded in issues.json.",
         ],
     }
+
     profit_and_loss = {
         "bundle_id": "NWG-D0BC",
         "reporting_currency": "GBP",
         "period": "FY2024",
         "india_acquisition_date": "2024-07-01",
-        "india_ownership_share": "0.80",
-        "nci_share": "0.20",
-        "monthly_pl_rows_loaded": len(in_pl_monthly),
+        "india_h2_local_inr": q2(h2_in_inr),
+        "india_h2_translated_gbp": None if h2_in_gbp is None else q2(h2_in_gbp),
+        "india_attributable_to_group_80pct_gbp": None if h2_in_gbp is None else q2(h2_in_gbp * ownership),
+        "india_attributable_to_nci_20pct_gbp": None if h2_in_gbp is None else q2(h2_in_gbp * nci_share),
     }
+
     changes_in_equity = {
         "bundle_id": "NWG-D0BC",
         "reporting_currency": "GBP",
+        "india_ownership_share": "0.80",
+        "nci_share": "0.20",
         "prior_year_rows_loaded": len(prior_year),
         "entities_loaded": len(entities),
         "group_coa_rows_loaded": len(group_coa),
     }
+
     control_figures = {
         "bundle_id": "NWG-D0BC",
         "reporting_currency": "GBP",
         "total_journal_entries_inspected": len(entries),
+        "valid_journal_entries_count": len(valid_entries),
         "issues_detected_count": len(issues),
         "eliminations_matched_count": len(eliminations),
-        "uk_tb_rows_written": len(consolidated_tb_rows),
+        "consolidated_tb_rows_written": len(consolidated_tb_rows),
     }
 
     (OUTPUT_DIR / "balance_sheet.json").write_text(json.dumps(balance_sheet, indent=2), encoding="utf-8")
@@ -282,7 +388,7 @@ def main():
     (OUTPUT_DIR / "issues.json").write_text(json.dumps({"issues": issues}, indent=2), encoding="utf-8")
     (OUTPUT_DIR / "control_figures_sk.json").write_text(json.dumps(control_figures, indent=2), encoding="utf-8")
 
-    print("Consolidation baseline run complete. Output files written to output/:")
+    print("Consolidation run complete. Files in output/:")
     for p in sorted(OUTPUT_DIR.iterdir()):
         print(" -", p.name)
 

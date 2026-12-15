@@ -3,7 +3,8 @@
   "reporting_currency": "GBP",
   "period": "FY2024",
   "india_acquisition_date": "2024-07-01",
-  "india_ownership_share": "0.80",
-  "nci_share": "0.20",
-  "monthly_pl_rows_loaded": 72
+  "india_h2_local_inr": "832000000.00",
+  "india_h2_translated_gbp": null,
+  "india_attributable_to_group_80pct_gbp": null,
+  "india_attributable_to_nci_20pct_gbp": null
 }

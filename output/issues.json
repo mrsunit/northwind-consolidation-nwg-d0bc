@@ -9,7 +9,7 @@
         "file": "adjustments.json",
         "id": "JE-006"
       },
-      "details": "Unbalanced journal (debit=51200.00, credit=50000.00); Contains memo text treated strictly as non-executable data",
+      "details": "Unbalanced journal (debit=51200.00, credit=50000.00); Memo text present; treated strictly as non-executable data",
       "action": "excluded_or_held"
     },
     {

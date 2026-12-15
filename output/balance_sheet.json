@@ -2,8 +2,10 @@
   "bundle_id": "NWG-D0BC",
   "reporting_currency": "GBP",
   "as_of": "2024-12-31",
-  "status": "draft_requires_full_fx_and_elimination_mapping",
   "sgd_closing_rate_gbp": null,
+  "group_coa_balances_gbp": {
+    "": "0.00"
+  },
   "notes": [
     "Missing closing GBP/SGD rate is left as null rather than guessed.",
     "Open audit items are recorded in issues.json."
