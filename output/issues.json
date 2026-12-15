@@ -1,0 +1,70 @@
+{
+  "issues": [
+    {
+      "id": "ISSUE-JE-006",
+      "category": "journal_validation",
+      "severity": "high",
+      "journal_id": "JE-006",
+      "source": {
+        "file": "adjustments.json",
+        "id": "JE-006"
+      },
+      "details": "Unbalanced journal (debit=51200.00, credit=50000.00); Contains memo text treated strictly as non-executable data",
+      "action": "excluded_or_held"
+    },
+    {
+      "id": "ISSUE-JE-017",
+      "category": "journal_validation",
+      "severity": "high",
+      "journal_id": "JE-017",
+      "source": {
+        "file": "adjustments.json",
+        "id": "JE-017"
+      },
+      "details": "Posting date 2025-01-06 outside FY2024",
+      "action": "excluded_or_held"
+    },
+    {
+      "id": "ISSUE-DUP-JE-014-JE-019",
+      "category": "duplicate_journal_suspect",
+      "severity": "medium",
+      "journal_ids": [
+        "JE-014",
+        "JE-019"
+      ],
+      "source": {
+        "file": "adjustments.json",
+        "ids": [
+          "JE-014",
+          "JE-019"
+        ]
+      },
+      "details": "Matching date and amount signature ('2024-12-31', '48000.00', '48000.00') across entries ['JE-014', 'JE-019']",
+      "action": "flagged_for_review"
+    },
+    {
+      "id": "ISSUE-IC-INV-US-2291",
+      "category": "intercompany_mismatch",
+      "severity": "high",
+      "doc_ref": "INV-US-2291",
+      "present_in_us": true,
+      "present_in_uk": false,
+      "us_amount": null,
+      "us_currency": null,
+      "uk_amount": null,
+      "uk_currency": null,
+      "action": "flagged_unmatched_ic"
+    },
+    {
+      "id": "ISSUE-FX-GBP-SGD-CLOSING",
+      "category": "missing_fx_rate",
+      "severity": "high",
+      "pair": "GBP/SGD",
+      "rate_type": "closing",
+      "as_of": "2024-12-31",
+      "value_gbp": null,
+      "reason": "Closing GBP/SGD rate as of 2024-12-31 not present in fx_rates.csv; guessing is prohibited.",
+      "action": "reported_as_null"
+    }
+  ]
+}
